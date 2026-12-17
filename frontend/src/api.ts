@@ -13,7 +13,7 @@ export type Telemetry = { gpu_bytes: number | null; driver_bytes: number | null;
 export type Device = { backend: string; name: string; available: string[]; torch: string }
 export type Job = Partial<Telemetry> & { id?: string; type?: string; phase?: string; status?: string; model?: string; error?: string; backend?: string;
   epoch?: number; epochs?: number; accuracy?: number; validation_accuracy?: number; loss?: number; validation_loss?: number; lr?: number;
-  samples_per_second?: number; parameters?: number; elapsed?: number; amp?: boolean; completed?: number }
+  samples_per_second?: number; parameters?: number; elapsed?: number; amp?: boolean; completed?: number; restart?: number; restarts?: number }
 export type IMU = { mode: 'simulation' | 'sensor'; connected: boolean; state: string; windows: number;
   pointer?: 'awaiting_permission' | 'waiting_for_wired_reports' | 'wired' | 'canvas_usb';
   frame: null | { t: number; pitch: number; roll: number; accel: number[]; gyro: number[] } }

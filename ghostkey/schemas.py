@@ -58,6 +58,7 @@ class Training(Preview):
     lr: float = Field(default=.001, ge=.000001, le=.05)
     augmentations: int = Field(default=1, ge=0, le=8)
     trials: int = Field(default=0, ge=0, le=25)
+    restarts: int = Field(default=1, ge=1, le=12)
     device: Literal["auto", "mps", "cuda", "cpu"] = "auto"
 
 

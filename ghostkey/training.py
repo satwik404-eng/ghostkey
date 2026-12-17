@@ -1,5 +1,5 @@
 """Reproducible local experimentation and portable, data-only checkpoints."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import copy
 import logging
@@ -38,6 +38,7 @@ class Settings:
     rotation: float = 0.
     distortion: float = 0.
     trials: int = 0
+    restarts: int = 1
     device: str = "auto"
 
 
@@ -310,6 +311,32 @@ def reload_model(path):
     return Predictor(artifact)
 
 
+def validate_candidate(artifact, features, targets, challenge):
+    predictor = Predictor(artifact)
+    logits, distances, _ = predictor(features)
+    probes = predictor(challenge)[:2] if challenge is not None else None
+    roles = predictor.roles
+    calibration = calibrate(logits, distances, targets, roles, probes)
+    metrics = report(logits, distances, targets, roles, calibration)
+    _, predicted, granted = decisions(logits, distances, roles, calibration)
+    class_rejection = []
+    for index, role in enumerate(roles):
+        if role in ("normal", "distress"):
+            relevant = targets == index
+            class_rejection.append(float((~granted[relevant] | (predicted[relevant] != index)).mean()))
+    return calibration, {
+        **{key: metrics[key] for key in ("far", "frr", "accuracy", "macro_f1", "misroutes")},
+        "worst_grant_rejection": max(class_rejection),
+        "stress_far": float(decisions(*probes, roles, calibration)[2].mean()) if probes else 0.,
+    }
+
+
+def validation_rank(metrics):
+    return (metrics["far"], metrics["misroutes"],
+            metrics["worst_grant_rejection"] + .75 * metrics["stress_far"],
+            metrics["frr"], metrics["stress_far"], -metrics["macro_f1"])
+
+
 @torch.inference_mode()
 def projection(predictor, tr, test, tr_y, te_y, ids):
     _, _, te_e = predictor(test)
@@ -403,13 +430,14 @@ def experiment(run, samples, sessions, classes, store_path, config, emit):
         emit({"phase": "fit", "model": kind, "backend": "cpu" if kind == "dtw" else config_device})
         start = perf_counter()
         artifact = {"kind": kind, "labels": labels, "roles": roles, "feature_version": VERSION, "calibration": {}}
-        history, tuning = [], None
+        history, tuning, restart_results = [], None, []
         backend = "cpu" if kind == "dtw" else config_device
         if kind == "dtw":
             reference_indices = np.concatenate([np.flatnonzero(ty == i)[:128] for i in range(len(labels))])
             artifact.update(reference=torch.from_numpy(tx[reference_indices]),
                             reference_labels=torch.from_numpy(ty[reference_indices]))
             count, active_lr = 0, None
+            artifact["calibration"], validation_report = validate_candidate(artifact, vx, vy, probe_features)
         else:
             active_lr = config.lr
             if config.trials:
@@ -422,19 +450,28 @@ def experiment(run, samples, sessions, classes, store_path, config, emit):
                 study.optimize(objective, n_trials=config.trials)
                 active_lr = study.best_params["lr"]
                 tuning = {"best_lr": active_lr, "validation_loss": study.best_value, "trials": config.trials}
-            net, _, _, history = fit_neural(kind, len(labels), sx, y, sv, vy, backend, config,
-                                           lambda step: emit({"phase": "epoch", **step}),
-                                           folder / kind, active_lr, config.epochs)
-            with torch.inference_mode():
-                proto = prototypes(net.embed(torch.from_numpy(sx)), torch.from_numpy(y), len(labels))
-            artifact.update(weights=net.state_dict(), prototypes=proto, mean=mean, std=std)
+            best_rank = None
+            for index in range(config.restarts):
+                start_config = replace(config, seed=config.seed + index)
+                progress = {"restart": index + 1, "restarts": config.restarts}
+                emit({"phase": "fit", "model": kind, "backend": backend, **progress})
+                log_dir = folder / kind / f"restart-{index + 1}"
+                net, _, val_loss, start_history = fit_neural(
+                    kind, len(labels), sx, y, sv, vy, backend, start_config,
+                    lambda step: emit({"phase": "epoch", **progress, **step}),
+                    log_dir, active_lr, config.epochs)
+                with torch.inference_mode():
+                    proto = prototypes(net.embed(torch.from_numpy(sx)), torch.from_numpy(y), len(labels))
+                candidate = {**artifact, "weights": net.state_dict(), "prototypes": proto, "mean": mean, "std": std}
+                candidate["calibration"], metrics = validate_candidate(candidate, vx, vy, probe_features)
+                rank = (*validation_rank(metrics), val_loss)
+                restart_results.append({"seed": start_config.seed, "validation_loss": val_loss, **metrics})
+                if best_rank is None or rank < best_rank:
+                    artifact, validation_report, history = candidate, metrics, start_history
+                    best_rank = rank
+                    selected_restart = index + 1
             count = sum(p.numel() for p in net.parameters())
         predictor = Predictor(artifact)
-        validation, val_dist, _ = predictor(vx)
-        probes = predictor(probe_features)[:2] if probe_features is not None else None
-        artifact["calibration"] = predictor.calibration = calibrate(validation, val_dist, vy, roles, probes)
-        validation_report = report(validation, val_dist, vy, roles, predictor.calibration)
-        validation_robustness = float(decisions(*probes, roles, predictor.calibration)[2].mean()) if probes else 0.
         emit({"phase": "evaluation", "model": kind})
         output, distance, _ = predictor(ex)
         metrics = report(output, distance, ey, roles, predictor.calibration)
@@ -455,17 +492,16 @@ def experiment(run, samples, sessions, classes, store_path, config, emit):
                         "p95_ms": float(np.quantile(timings, .95)), "seconds": perf_counter() - start,
                         "metrics": metrics,
                         "legacy_metrics": {key: legacy_metrics[key] for key in ("far", "frr", "misroutes")},
-                        "validation": {**{k: validation_report[k] for k in ("far", "frr", "accuracy", "macro_f1", "misroutes")},
-                                       "stress_far": validation_robustness},
+                        "validation": validation_report,
+                        "restarts": restart_results, "selected_restart": selected_restart if restart_results else None,
                         "calibration": artifact["calibration"], "history": history,
                         "embedding": projection(predictor, tx, ex, ty, ey, [r["id"] for r in test]),
                         "landscape": loss_plane(predictor, tx, ty, config.seed),
                         "robustness": robustness(predictor, test, challenges, labels, roles, predictor.calibration, config.seed),
                         "tuning": tuning, "learning_rate": active_lr})
         emit({"phase": "model_complete", "model": kind, "completed": len(results)})
-    ranking = sorted(results, key=lambda r: (r["validation"]["far"], r["validation"]["misroutes"],
-                                             r["validation"]["frr"] + .75 * r["validation"]["stress_far"],
-                                             -r["validation"]["macro_f1"], r["selection_latency_ms"], r["bytes"]))
+    ranking = sorted(results, key=lambda r: (*validation_rank(r["validation"]),
+                                             r["selection_latency_ms"], r["bytes"]))
     return {"labels": labels, "names": names, "models": results, "recommended": ranking[0]["model"],
             "split": {**split, "train": [r["id"] for r in train], "validation": [r["id"] for r in val],
                       "test": [r["id"] for r in test], "augmented_train": augmented,

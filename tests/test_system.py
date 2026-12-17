@@ -62,7 +62,7 @@ def test_train_compare_calibrate_reload_and_distress(local, tmp_path):
             assert reply.status_code == 201, reply.text
     with local.websocket_connect(WS+"/ws/training", headers={"origin":ORIGIN}) as socket:
         assert socket.receive_json()["type"] == "connected"
-        start = local.post("/api/runs", json={"model":"all","epochs":5,"augmentations":1,
+        start = local.post("/api/runs", json={"model":"all","epochs":5,"augmentations":1,"restarts":2,
                                             "seed":9,"trials":int(os.getenv("GHOSTKEY_TEST_TRIALS","0")),
                                             "device":requested})
         assert start.status_code == 202, start.text
@@ -78,12 +78,15 @@ def test_train_compare_calibrate_reload_and_distress(local, tmp_path):
         assert data["status"] == "complete", local.get("/api/runs/"+job["id"]).json()
         assert {line["model"] for line in steps} == {"mlp","cnn","gru","transformer","siamese"}
         assert all(line["backend"] == requested and line["parameters"] > 0 for line in steps)
+        assert {line["restart"] for line in steps} == {1, 2}
     result = local.get("/api/runs/"+job["id"]).json()["result"]
     split = result["split"]
     assert len(result["models"]) == 6
     assert not (set(split["test"]) & (set(split["train"]) | set(split["validation"])))
     assert split["augmented_train"] > 0
     assert all(model["metrics"]["n"] == len(split["test"]) for model in result["models"])
+    assert all(len(model["restarts"]) == 2 and 1 <= model["selected_restart"] <= 2
+               for model in result["models"] if model["model"] != "dtw")
     checkpoint = f"/api/runs/{job['id']}/models/dtw"
     downloaded = local.get(checkpoint+"/export")
     assert downloaded.status_code == 200

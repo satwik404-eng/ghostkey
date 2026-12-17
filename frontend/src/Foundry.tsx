@@ -4,7 +4,7 @@ import { api, bytes, modelName, num, pct, useRemote, useSocket, type Dataset, ty
 import { Chart, Table } from './charts'
 import { Empty, Heading, Metric, Notice, Panel, Pill, stop } from './ui'
 
-const defaults={model:'all',epochs:25,batch:24,lr:.001,seed:42,augmentations:1,rotation:0,distortion:0,trials:0,device:'auto'}
+const defaults={model:'all',epochs:25,batch:24,lr:.001,seed:42,augmentations:1,rotation:0,distortion:0,trials:0,restarts:1,device:'auto'}
 
 export default function Foundry({status,refresh}: {status?:Status;refresh:()=>void}) {
   const runs=useRemote<RunSummary[]>('/runs')
@@ -18,10 +18,10 @@ export default function Foundry({status,refresh}: {status?:Status;refresh:()=>vo
   const connected=useSocket<Job>('training', payload=>{
     if(payload.type !== 'job') return
     setLive(payload)
-    if(payload.phase==='epoch')setHistory(values=>[...values.filter(item=>item.id!==payload.id || item.epoch!==payload.epoch || item.model!==payload.model),payload])
+    if(payload.phase==='epoch')setHistory(values=>[...values.filter(item=>item.id!==payload.id || item.epoch!==payload.epoch || item.model!==payload.model || item.restart!==payload.restart),payload])
     if(payload.status==='complete' || payload.status==='failed'){runs.refresh();refresh()}
   })
-  const current=history.filter(item=>item.model===job?.model && item.id===job?.id)
+  const current=history.filter(item=>item.model===job?.model && item.id===job?.id && item.restart===job?.restart)
   const series = (key:'loss'|'validation_loss'|'accuracy'|'validation_accuracy') => current.flatMap(item=>{
     const y=item[key];return item.epoch===undefined || y===undefined ? [] : [[item.epoch,y]]
   })
@@ -47,7 +47,8 @@ export default function Foundry({status,refresh}: {status?:Status;refresh:()=>vo
           <div className="form-grid">{field('epochs','Epochs',1,240)}{field('batch','Batch size',2,512)}{field('lr','Learning rate',.000001,.05,.000001)}{field('seed','Random seed',0,2147483647)}</div>
           <details><summary>Augmentation and tuning</summary>
             <div className="form-grid">{field('augmentations','Variants per original',0,8)}{field('trials','Optuna trials per neural model',0,25)}
-              {field('rotation','Rotation ±°',0,8,.1)}{field('distortion','Distortion %',0,3.5,.1)}</div>
+              {field('rotation','Rotation ±°',0,8,.1)}{field('distortion','Distortion %',0,3.5,.1)}
+              {field('restarts','Training starts per neural model',1,12)}</div>
             <p className="muted">Preview shape-changing settings in the Data Laboratory. Variants are generated from training originals only.</p>
           </details>
           <div className="action-row"><button className="button primary" disabled={running || pending}><Play size={16}/>{running ? 'Training in progress' : pending ? 'Queuing…' : 'Start experiment'}</button>
@@ -57,7 +58,8 @@ export default function Foundry({status,refresh}: {status?:Status;refresh:()=>vo
       </Panel>
       <Panel title="Live compute telemetry" icon={<Gauge size={17}/>} action={<Pill tone={running ? 'cyan' : ''}>{running ? job.phase?.toUpperCase() : job?.status?.toUpperCase() ?? 'IDLE'}</Pill>}>
         <div className="foundry-metrics">
-          <Metric label="Epoch" value={job?.epoch === undefined ? '—' : job.epoch+' / '+job.epochs} detail={job?.model ? modelName(job.model) : 'Awaiting experiment'}/>
+          <Metric label="Epoch" value={job?.epoch === undefined ? '—' : job.epoch+' / '+job.epochs} detail={job?.model
+            ? modelName(job.model)+(job.restart ? ' · start '+job.restart+' of '+job.restarts : '') : 'Awaiting experiment'}/>
           <Metric label="Throughput" value={num(job?.samples_per_second,0)} detail="samples / second"/>
           <Metric label="GPU utilisation" value={metrics.gpu_util == null ? '—' : metrics.gpu_util+'%'} detail="Device-wide · where supported"/>
           <Metric label="GPU allocations" value={bytes(metrics.gpu_bytes)} detail={'Driver memory '+bytes(metrics.driver_bytes)}/>
