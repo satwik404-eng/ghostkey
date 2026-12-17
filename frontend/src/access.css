@@ -1,0 +1,193 @@
+/* The lock's face carries the finish. Everything around it is graphite and ink. */
+.access-site {
+  --access-page:#101417;
+  --access-panel:#181e22;
+  --access-line:#353f45;
+  --access-ink:#edf2f4;
+  --access-secondary:#aab8c0;
+  --access-key:#75eaf5;
+  background:var(--access-page);
+  color:var(--access-ink);
+  min-height:100dvh;
+  font-family:var(--display);
+}
+.access-width {width:min(100% - 96px,1320px);margin-inline:auto}
+.access-nav {
+  min-height:84px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:28px;
+  border-bottom:1px solid var(--access-line);
+}
+.access-brand {display:inline-flex;align-items:center;gap:11px;font-size:25px;font-weight:600;letter-spacing:-.06em}
+.access-brand svg {color:var(--access-key)}
+.access-nav nav,.access-footer nav {display:flex;align-items:center;gap:28px}
+.access-nav nav>a,.access-footer a {font-size:14px;color:var(--access-secondary)}
+.access-nav nav>a:hover,.access-footer a:hover {color:var(--access-ink)}
+.access-button {
+  min-height:44px;
+  display:inline-flex;
+  gap:10px;
+  justify-content:center;
+  align-items:center;
+  border:1px solid transparent;
+  border-radius:6px;
+  padding:10px 15px;
+  font-size:14px;
+  font-weight:600;
+  transition:background-color .16s,color .16s,border-color .16s,transform .16s;
+}
+.access-button:active {transform:translateY(1px)}
+.access-nav nav>.access-button-outline,.access-button-outline {color:var(--access-ink);border-color:#4d5b63}
+.access-button-outline:hover {background:#232d33}
+.access-button-primary {color:#101417;background:#ecf4f5}
+.access-button-primary:hover {background:var(--access-key)}
+.access-button-link {color:var(--access-secondary)}
+.access-button-link:hover {color:var(--access-ink)}
+.access-hero {
+  min-height:clamp(588px,calc(92svh - 84px),760px);
+  display:grid;
+  grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
+  gap:clamp(40px,6vw,88px);
+  align-items:center;
+  padding-block:48px 56px;
+}
+.access-copy {padding-block:8px}
+.access-overline {font-size:13px;font-weight:600;color:var(--access-key)}
+.access-copy h1 {
+  margin:16px 0 22px;
+  color:var(--access-ink);
+  font-size:clamp(56px,6.8vw,104px);
+  font-weight:500;
+  letter-spacing:-.085em;
+  line-height:.95;
+}
+.access-copy p {max-width:31rem;font-size:clamp(16px,1.6vw,21px);line-height:1.48;color:var(--access-secondary)}
+.access-actions {display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.access-copy small {display:block;margin-top:24px;color:var(--access-secondary);font-size:12px}
+.access-instrument {
+  border:1px solid var(--access-line);
+  border-radius:12px;
+  overflow:hidden;
+  background:var(--access-panel);
+}
+.access-instrument-head {
+  display:flex;justify-content:space-between;gap:16px;padding:12px 20px;
+  border-bottom:1px solid var(--access-line);font-size:13px;color:var(--access-secondary);
+}
+.access-instrument-head span:first-child {color:var(--access-ink)}
+.access-vault-stage {
+  min-height:clamp(236px,31vw,364px);
+  display:grid;place-items:center;overflow:hidden;position:relative;
+  background:#20282c;
+  background-image:linear-gradient(90deg,transparent 49.85%,#ffffff13 50%,transparent 50.15%),
+    linear-gradient(0deg,transparent 49.8%,#ffffff13 50%,transparent 50.2%),
+    repeating-linear-gradient(90deg,#ffffff09 0 1px,transparent 1px 28px),
+    repeating-linear-gradient(0deg,#ffffff09 0 1px,transparent 1px 28px);
+}
+.vault {position:relative; width:min(73%,306px); aspect-ratio:1; display:grid;place-items:center; isolation:isolate}
+.vault-plate {
+  position:relative;display:grid;place-items:center;width:83%;aspect-ratio:1;border-radius:50%;
+  border:1px solid #779097;background:linear-gradient(148deg,#72858b,#35454c 44%,#29353b 78%,#7e8f93);
+  box-shadow:0 20px 26px #0b111450,inset 0 1px 1px #d3e2e680,inset 0 -1px 1px #0b1015;
+}
+.vault-ticks,.vault-rotor,.vault-core {position:absolute;border-radius:50%}
+.vault-ticks {
+  inset:6%;
+  background:repeating-conic-gradient(from 0deg,#d9e7ea 0deg .7deg,transparent .7deg 8deg);
+  mask-image:radial-gradient(circle,transparent 65%,#1a1a1a 65.5% 69%,transparent 70%);
+  opacity:.61;
+}
+.vault-rotor {
+  inset:12%;
+  display:grid;place-items:center;
+  border:1px solid #88989d;
+  background:repeating-conic-gradient(from 2deg,#ffffff08 0deg .75deg,transparent .75deg 2deg),
+    linear-gradient(156deg,#52616a,#202a2f 44%,#394950);
+  box-shadow:inset 0 0 0 8px #bbc9ce13,0 0 0 3px #192125;
+}
+.vault-rotor i {position:absolute;left:47%;top:3%;height:9%;width:6%;border-radius:2px;background:#bccacf;transform-origin:50% 522%}
+.vault-rotor i:nth-child(2) {transform:rotate(90deg)}
+.vault-rotor i:nth-child(3) {transform:rotate(180deg)}
+.vault-rotor i:nth-child(4) {transform:rotate(270deg)}
+.vault-core {
+  width:38%;aspect-ratio:1;display:grid;place-items:center;
+  background:#222d32;border:1px solid #70838a;color:#e3eef1;
+  box-shadow:0 0 0 5px #9badb447,inset 0 0 0 2px #12191d;
+}
+.vault-core svg {width:49%;height:49%}
+.vault[data-unlocked=true] .vault-core {color:#b2e9d7}
+.vault-rail {position:absolute;inset-inline:-9%;height:22%;border:1px solid #566b71;background:#181f23;overflow:hidden}
+.vault-rail span {position:absolute;right:3%;height:74%;top:13%;width:34%;background:linear-gradient(#66767b,#36474e);border:1px solid #7b8a90}
+.vault-rail span:last-child {right:auto;left:3%}
+.vault-screw {position:absolute;width:4%;aspect-ratio:1;border:1px solid #819299;background:#596b70;border-radius:50%;display:grid;place-items:center}
+.vault-screw::after {content:"";width:72%;height:1px;background:#192328;transform:rotate(-38deg)}
+.vault-screw.top {left:8%;top:17%}
+.vault-screw.bottom {right:8%;bottom:17%}
+.access-result {display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--access-line)}
+.access-result>div {min-width:0;padding:13px 20px;display:grid;gap:6px}
+.access-result>div+div {border-left:1px solid var(--access-line)}
+.access-result span {font-size:12px;color:var(--access-secondary)}
+.access-result strong {display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600}
+.outcome-granted {color:#a7dfc8}
+.outcome-denied {color:#ecc1bb}
+.outcome-alert {color:#f0bc86}
+.access-scenarios {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px}
+.access-scenarios button {
+  min-width:0;min-height:42px;padding:5px 6px;border:1px solid transparent;border-radius:5px;
+  color:var(--access-secondary);font-size:12px;font-weight:500;line-height:1.2;
+  transition:background-color .16s,border-color .16s,color .16s;
+}
+.access-scenarios button:hover {color:var(--access-ink);background:#303c42}
+.access-scenarios button[aria-pressed=true] {background:#28353a;border-color:#5a737a;color:#f0f7f8}
+.access-why {border-top:1px solid var(--access-line);padding-block:64px 72px;scroll-margin-top:24px}
+.access-why-head {display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);gap:clamp(28px,8vw,120px);align-items:end;margin-bottom:44px}
+.access-why h2 {max-width:16ch;font-size:clamp(34px,4.4vw,66px);font-weight:500;letter-spacing:-.065em;line-height:1.02}
+.access-why p {color:var(--access-secondary);max-width:60ch;font-size:17px;line-height:1.55}
+.access-principle {
+  display:grid;grid-template-columns:32px minmax(168px,.65fr) minmax(0,1fr);
+  align-items:baseline;gap:16px;padding:20px 0;border-top:1px solid var(--access-line);
+}
+.access-principle svg {width:20px;height:20px;color:var(--access-key);align-self:center}
+.access-principle h3 {font-size:19px;font-weight:600}
+.access-principle p {font-size:15px}
+.access-footer {border-top:1px solid var(--access-line);display:flex;justify-content:space-between;align-items:center;gap:20px;padding-block:24px 32px}
+.access-footer>span {font-weight:600}
+.vault-compact {width:132px}
+.terminal-state-group {display:grid;grid-template-columns:132px 1fr;gap:18px;align-items:center;padding:14px 30px;background:#141d22;border-bottom:1px solid var(--line)}
+.terminal-state-group .auth-state {align-items:flex-start;text-align:left;min-height:100px;gap:5px}
+.terminal-state-group .auth-state .terminal-state-detail {font:13px/1.45 var(--body);letter-spacing:0;color:var(--muted)}
+@media(max-width:940px) {
+  .access-width {width:calc(100% - 48px)}
+  .access-hero {gap:28px;min-height:540px}
+  .access-copy h1 {font-size:clamp(53px,8vw,78px)}
+  .access-instrument-head,.access-result>div {padding-inline:14px}
+  .access-footer nav {gap:14px}
+}
+@media(max-width:700px) {
+  .access-width {width:calc(100% - 36px)}
+  .access-nav {min-height:64px;gap:12px}
+  .access-nav nav {gap:12px}
+  .access-nav nav>a:not(.access-button-outline) {display:none}
+  .access-brand {font-size:22px}
+  .access-hero {grid-template-columns:1fr;padding-block:34px 40px;gap:29px}
+  .access-copy h1 {font-size:clamp(48px,13vw,76px);margin-block:11px 16px}
+  .access-copy p {max-width:36ch}
+  .access-copy small {margin-top:15px}
+  .access-why {padding-block:40px}
+  .access-why-head {grid-template-columns:1fr;gap:16px;margin-bottom:28px}
+  .access-principle {grid-template-columns:25px 1fr;gap:5px 11px;padding-block:14px}
+  .access-principle p {grid-column:2}
+  .access-footer {align-items:flex-start;flex-direction:column;gap:12px}
+  .access-footer nav {flex-wrap:wrap}
+}
+@media(max-width:440px) {
+  .terminal-state-group {grid-template-columns:88px 1fr;padding:10px 13px;gap:10px}
+  .terminal-state-group .vault-compact {width:86px}
+  .terminal-state-group .auth-state {min-height:78px;font-size:17px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .vault[data-unlocked=true] .vault-rotor {transform:rotate(42deg)}
+  .vault[data-unlocked=true] .vault-bolt {transform:translateX(68%)}
+}
